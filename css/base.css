@@ -60,3 +60,33 @@ body {
 @media (max-width: 540px) {
   .kpi-grid { grid-template-columns: 1fr; }
 }
+
+@media (max-width: 640px) {
+  .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .kpi-card {
+    padding: 0.75rem;
+    gap: 0.2rem;
+  }
+
+  .kpi-card__label {
+    font-size: 0.65rem;
+    letter-spacing: 0.02em;
+  }
+
+  .kpi-card__value {
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+  }
+
+  .kpi-card__meta {
+    font-size: 0.68rem;
+  }
+
+  .kpi-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
