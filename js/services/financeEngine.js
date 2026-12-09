@@ -1,0 +1,178 @@
+export class FinanceEngine {
+  static getCurrentMonthKey(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    return `${y}-${m}`;
+  }
+
+  static toISODateLocal(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  static resolveRangeBounds(rangeKey, customStart = '', customEnd = '', now = new Date()) {
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    let start = null;
+    let end = endOfToday;
+    let swappedCustomDates = false;
+
+    switch (rangeKey) {
+      case 'this_week': {
+        const day = now.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday, 0, 0, 0, 0);
+        break;
+      }
+      case 'this_month': {
+        start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+        break;
+      }
+      case 'last_3_months': {
+        start = new Date(now.getFullYear(), now.getMonth() - 2, 1, 0, 0, 0, 0);
+        break;
+      }
+      case 'last_6_months': {
+        start = new Date(now.getFullYear(), now.getMonth() - 5, 1, 0, 0, 0, 0);
+        break;
+      }
+      case 'last_year': {
+        start = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate(), 0, 0, 0, 0);
+        break;
+      }
+      case 'custom': {
+        let sDate = customStart ? new Date(`${customStart}T00:00:00`) : null;
+        let eDate = customEnd ? new Date(`${customEnd}T23:59:59.999`) : null;
+
+        if (sDate && Number.isNaN(sDate.getTime())) sDate = null;
+        if (eDate && Number.isNaN(eDate.getTime())) eDate = null;
+
+        if (sDate && eDate && sDate > eDate) {
+          const tempStart = new Date(eDate.getFullYear(), eDate.getMonth(), eDate.getDate(), 0, 0, 0, 0);
+          const tempEnd = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate(), 23, 59, 59, 999);
+          sDate = tempStart;
+          eDate = tempEnd;
+          swappedCustomDates = true;
+        }
+
+        start = sDate;
+        end = eDate;
+        break;
+      }
+      case 'total':
+      default: {
+        start = null;
+        end = null;
+        break;
+      }
+    }
+
+    return { start, end, swappedCustomDates };
+  }
+
+  static filterByRange(transactions, rangeKey, customStart = '', customEnd = '') {
+    const { start, end, swappedCustomDates } = this.resolveRangeBounds(
+      rangeKey,
+      customStart,
+      customEnd
+    );
+
+    if (!start && !end) {
+      return { items: [...transactions], swappedCustomDates };
+    }
+
+    const items = transactions.filter((tx) => {
+      if (!tx.date) return false;
+      const txDate = new Date(`${tx.date}T12:00:00`);
+      if (Number.isNaN(txDate.getTime())) return false;
+      if (start && txDate < start) return false;
+      if (end && txDate > end) return false;
+      return true;
+    });
+
+    return { items, swappedCustomDates };
+  }
+
+  static getAvailableMonths(monthlyLedger) {
+    return Object.keys(monthlyLedger)
+      .filter((ym) => Array.isArray(monthlyLedger[ym]) && monthlyLedger[ym].length > 0)
+      .sort((a, b) => b.localeCompare(a));
+  }
+
+  static calculateSummary(transactions) {
+    let income = 0;
+    let expense = 0;
+
+    for (const tx of transactions) {
+      const val = Number(tx.amount) || 0;
+      if (tx.type === 'income') income += val;
+      else expense += val;
+    }
+
+    const balance = income - expense;
+    const savingsRate = income > 0 ? Math.max(0, ((income - expense) / income) * 100) : 0;
+
+    return {
+      income,
+      expense,
+      balance,
+      savingsRate,
+      count: transactions.length,
+    };
+  }
+
+  static filterTransactions(transactions, { search = '', type = 'all', category = 'all', month = 'all' }) {
+    const query = search.trim().toLowerCase();
+
+    return transactions
+      .filter((tx) => {
+        if (month && month !== 'all' && !(tx.date || '').startsWith(month)) return false;
+        if (type !== 'all' && tx.type !== type) return false;
+        if (category !== 'all' && tx.category !== category) return false;
+        if (query) {
+          const haystack = `${tx.title} ${tx.category} ${tx.notes || ''} ${tx.currency || ''}`.toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  static getTrendSeries(transactions, rangeKey) {
+    const isDaily = rangeKey === 'this_week';
+    const map = new Map();
+
+    const sortedTx = [...transactions].sort((a, b) => a.date.localeCompare(b.date));
+    for (const tx of sortedTx) {
+      const bucketKey = isDaily ? tx.date : (tx.date || '').slice(0, 7);
+      if (!bucketKey) continue;
+      if (!map.has(bucketKey)) map.set(bucketKey, { income: 0, expense: 0 });
+      const bucket = map.get(bucketKey);
+      if (tx.type === 'income') bucket.income += Number(tx.amount || 0);
+      else bucket.expense += Number(tx.amount || 0);
+    }
+
+    const keys = Array.from(map.keys());
+    return {
+      labels: keys,
+      incomeData: keys.map((k) => map.get(k).income),
+      expenseData: keys.map((k) => map.get(k).expense),
+    };
+  }
+
+  static getExpenseByCategory(transactions) {
+    const totals = new Map();
+
+    for (const tx of transactions) {
+      if (tx.type !== 'expense') continue;
+      totals.set(tx.category, (totals.get(tx.category) || 0) + Number(tx.amount));
+    }
+
+    const sorted = Array.from(totals.entries()).sort((a, b) => b[1] - a[1]);
+    return {
+      labels: sorted.map(([cat]) => cat),
+      values: sorted.map(([, val]) => val),
+    };
+  }
+}

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LedgerFlow — Income & Expense Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LedgerFlow" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <div class="brand">
+        <img src="assets/icon.svg" alt="LedgerFlow Logo" class="brand__logo" />
+        <div>
+          <h1 class="brand__title">LedgerFlow</h1>
+          <p id="currentMonthLabel" class="brand__subtitle">Cashflow & Ledger</p>
+        </div>
+      </div>
+
+      <nav class="topbar__actions" aria-label="Primary Actions">
+        <button id="openTransactionBtn" class="btn btn--primary btn--sm" type="button">
+          + Transaction
+        </button>
+        <button id="openRecordBtn" class="btn btn--secondary btn--sm" type="button">
+          Record
+        </button>
+        <button id="openSettingsBtn" class="btn btn--ghost btn--icon" type="button" aria-label="Settings" title="Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- SUBPAGE 1: MAIN ANALYSIS DASHBOARD -->
+    <section id="view-main" class="view-panel">
+      <div class="card analysis-toolbar">
+        <div class="analysis-toolbar__left">
+          <h2 class="card__title">Financial Analysis</h2>
+          <span id="rangeBadge" class="badge">This Month</span>
+          <span id="rangeNotice" class="range-notice hidden"></span>
+        </div>
+
+        <div class="analysis-toolbar__controls">
+          <select id="analysisRangeSelect" class="select select--sm" aria-label="Analysis Time Range">
+            <option value="this_week">This Week</option>
+            <option value="this_month" selected>This Month</option>
+            <option value="last_3_months">Last 3 Months</option>
+            <option value="last_6_months">Last 6 Months</option>
+            <option value="last_year">Last Year</option>
+            <option value="total">Total</option>
+            <option value="custom">Custom Range...</option>
+          </select>
+
+          <div id="customRangeInputs" class="custom-range hidden">
+            <input id="customStartDate" type="date" class="input input--sm" aria-label="Start Date" />
+            <span class="range-sep">to</span>
+            <input id="customEndDate" type="date" class="input input--sm" aria-label="End Date" />
+          </div>
+        </div>
+      </div>
+
+      <section class="kpi-grid" aria-label="Financial Summary">
+        <article class="card kpi-card">
+          <span class="kpi-card__label">Net Balance</span>
+          <strong id="kpiBalance" class="kpi-card__value">$0.00</strong>
+          <span id="kpiCount" class="kpi-card__meta">0 transactions in range</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-card__label">Income</span>
+          <strong id="kpiIncome" class="kpi-card__value text-income">$0.00</strong>
+          <span class="kpi-card__meta">Recorded inflows</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-card__label">Expenses</span>
+          <strong id="kpiExpense" class="kpi-card__value text-expense">$0.00</strong>
+          <span class="kpi-card__meta">Recorded outflows</span>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="kpi-card__label">Savings Rate</span>
+          <strong id="kpiSavingsRate" class="kpi-card__value">0.0%</strong>
+          <div class="progress-bar" aria-hidden="true">
+            <div id="savingsProgressBar" class="progress-bar__fill" style="width: 0%"></div>
+          </div>
+        </article>
+      </section>
+
+      <div id="mainEmptyActions" class="card empty-banner hidden">
+        <p class="empty-banner__text">No transactions in this range yet.</p>
+        <div class="empty-banner__actions">
+          <button id="emptyAddBtn" class="btn btn--primary btn--sm" type="button">+ Add Transaction</button>
+          <button id="emptySampleBtn" class="btn btn--secondary btn--sm" type="button">Load Sample Data</button>
+        </div>
+      </div>
+
+      <section class="analytics-grid" aria-label="Analytics Charts">
+        <article class="card chart-card">
+          <div class="card__header">
+            <h2 class="card__title">Cashflow Trend</h2>
+            <span id="trendScopeBadge" class="badge">Selected Range</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="cashflowChart"></canvas>
+          </div>
+        </article>
+
+        <article class="card chart-card">
+          <div class="card__header">
+            <h2 class="card__title">Expense Breakdown</h2>
+            <span class="badge">By Category</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="expenseCategoryChart"></canvas>
+          </div>
+        </article>
+      </section>
+    </section>
+
+    <!-- SUBPAGE 2: NEW / EDIT TRANSACTION -->
+    <section id="view-transaction" class="view-panel hidden" aria-label="Transaction Input">
+      <div class="subpage-header">
+        <button id="returnFromTxBtn" class="btn btn--ghost btn--sm" type="button">
+          ← Return
+        </button>
+        <h2 id="formHeading" class="subpage-title">New Transaction</h2>
+      </div>
+
+      <div class="card subpage-card">
+        <form id="transactionForm" class="form-stack">
+          <input type="hidden" id="entryId" />
+          <input type="hidden" id="entryMonth" />
+          <input type="hidden" id="entryCurrency" />
+
+          <div class="segmented-control" role="radiogroup" aria-label="Transaction Type">
+            <input type="radio" name="txType" id="typeExpense" value="expense" checked />
+            <label for="typeExpense">Expense</label>
+
+            <input type="radio" name="txType" id="typeIncome" value="income" />
+            <label for="typeIncome">Income</label>
+          </div>
+
+          <div class="form-group">
+            <label for="txCategory">Category</label>
+            <select id="txCategory" class="select" required></select>
+          </div>
+
+          <div class="form-group">
+            <label for="txTitle">Description (Optional — defaults to category)</label>
+            <input id="txTitle" type="text" class="input" placeholder="Leave blank to use category name" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="txAmount">Amount</label>
+              <input id="txAmount" type="number" class="input" step="0.01" min="0.01" placeholder="0.00" required />
+            </div>
+
+            <div class="form-group">
+              <label for="txDate">Date</label>
+              <input id="txDate" type="date" class="input" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="txNotes">Notes (Optional)</label>
+            <input id="txNotes" type="text" class="input" placeholder="Payment method, tags, etc." />
+          </div>
+
+          <button id="submitTxBtn" type="submit" class="btn btn--primary btn--block">
+            Save Transaction
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SUBPAGE 3: ALL RECORDS IN ONE PLACE -->
+    <section id="view-record" class="view-panel hidden" aria-label="All Records">
+      <div class="subpage-header">
+        <button id="returnFromRecordBtn" class="btn btn--ghost btn--sm" type="button">
+          ← Return
+        </button>
+        <h2 class="subpage-title">Record</h2>
+      </div>
+
+      <div class="card">
+        <div class="card__header ledger-header">
+          <div class="filters">
+            <input id="searchInput" type="search" class="input input--sm" placeholder="Search description..." />
+            <select id="recordMonthSelect" class="select select--sm" aria-label="Filter by month">
+              <option value="all">All Months</option>
+            </select>
+            <select id="filterType" class="select select--sm" aria-label="Filter by type">
+              <option value="all">All Types</option>
+              <option value="income">Income Only</option>
+              <option value="expense">Expense Only</option>
+            </select>
+            <select id="filterCategory" class="select select--sm" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+          <div id="recordSummary" class="past-summary"></div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Category</th>
+                <th class="text-right">Amount</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="recordBody"></tbody>
+          </table>
+        </div>
+
+        <div id="recordEmptyState" class="empty-state hidden">
+          <p>No records match your current filter.</p>
+          <button id="recordEmptyAddBtn" class="btn btn--primary btn--sm mt-2" type="button">+ Add Transaction</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUBPAGE 4: SETTINGS & DATA EXPORT -->
+    <section id="view-settings" class="view-panel hidden" aria-label="Settings">
+      <div class="subpage-header">
+        <button id="returnFromSettingsBtn" class="btn btn--ghost btn--sm" type="button">
+          ← Return
+        </button>
+        <h2 class="subpage-title">Settings & Data Portability</h2>
+      </div>
+
+      <div class="card subpage-card">
+        <div class="form-stack">
+          <div class="form-group">
+            <label for="currencySelect">Display Currency</label>
+            <select id="currencySelect" class="select">
+              <option value="HKD">HKD ($)</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="JPY">JPY (¥)</option>
+              <option value="CNY">CNY (¥)</option>
+              <option value="SGD">SGD ($)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Appearance Theme</label>
+            <button id="themeToggleBtn" class="btn btn--secondary btn--block" type="button">
+              Switch Theme
+            </button>
+          </div>
+
+          <hr class="divider" />
+
+          <h3 class="data-tools__title">Export & Backup</h3>
+          <div class="data-tools__grid">
+            <button id="exportJsonBtn" class="btn btn--secondary btn--sm" type="button">Export JSON</button>
+            <button id="exportCsvBtn" class="btn btn--secondary btn--sm" type="button">Export CSV</button>
+            <label class="btn btn--secondary btn--sm file-btn">
+              Import JSON
+              <input id="importJsonInput" type="file" accept=".json" hidden />
+            </label>
+            <button id="loadSampleBtn" class="btn btn--ghost btn--sm" type="button">Load Sample Data</button>
+          </div>
+
+          <button id="clearAllBtn" class="btn btn--danger btn--sm btn--block mt-2" type="button">
+            Reset All Data
+          </button>
+
+          <div id="confirmResetBar" class="confirm-bar hidden">
+            <span class="confirm-bar__text">Delete all records permanently?</span>
+            <div class="confirm-bar__actions">
+              <button id="confirmResetYesBtn" class="btn btn--danger btn--sm" type="button">Confirm Reset</button>
+              <button id="confirmResetCancelBtn" class="btn btn--ghost btn--sm" type="button">Keep Data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toastBanner" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
