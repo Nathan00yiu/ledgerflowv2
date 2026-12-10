@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ledgerflow-v2';
+const CACHE_NAME = 'ledgerflow-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -34,9 +34,39 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
+  const url = new URL(event.request.url);
+  const isCodeOrDoc =
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css');
+
+  // Network-first for HTML/JS/CSS so Home Screen PWAs pick up new deploys immediately
+  if (isCodeOrDoc) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Cache-first for static icons & manifest
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
