@@ -331,6 +331,56 @@
   border-color: transparent;
 }
 
+.amount-input {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.keypad__key {
+  padding: 0.65rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.08s ease;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.keypad__key:hover {
+  border-color: var(--color-primary);
+}
+
+.keypad__key:active {
+  transform: scale(0.97);
+  background: var(--bg-surface);
+}
+
+.keypad__key--action {
+  color: var(--text-muted);
+}
+
+.keypad__key--clear {
+  grid-column: 1 / -1;
+  padding: 0.45rem;
+  font-size: 0.8rem;
+  font-family: var(--font-sans);
+  color: var(--color-expense);
+  background: var(--color-expense-bg);
+  border-color: transparent;
+}
+
 @media (max-width: 640px) {
   .topbar {
     padding-top: max(env(safe-area-inset-top, 0px), 0.65rem);

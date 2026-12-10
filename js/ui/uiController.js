@@ -120,6 +120,12 @@ const summary = FinanceEngine.calculateSummary(rangedTx);
       this.#switchView('record');
     });
 
+    this.dom.amountKeypad.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-key]');
+      if (!btn) return;
+      this.#handleKeypadInput(btn.dataset.key);
+    });
+
     this.dom.openSettingsBtn.addEventListener('click', () => {
       this.#switchView('settings');
     });
@@ -289,6 +295,39 @@ const summary = FinanceEngine.calculateSummary(rangedTx);
       this.refresh();
       this.#showToast('All records cleared');
     });
+  }
+
+  #handleKeypadInput(key) {
+    let current = String(this.dom.txAmount.value ?? '');
+
+    if (key === 'clear') {
+      this.dom.txAmount.value = '';
+      return;
+    }
+
+    if (key === 'back') {
+      this.dom.txAmount.value = current.slice(0, -1);
+      return;
+    }
+
+    if (key === '.') {
+      if (current.includes('.')) return;
+      this.dom.txAmount.value = current === '' ? '0.' : `${current}.`;
+      return;
+    }
+
+    // Prevent more than 2 decimal places when typing digits
+    const dotIndex = current.indexOf('.');
+    if (dotIndex !== -1 && current.length - dotIndex > 2) {
+      return;
+    }
+
+    if (current === '0') {
+      this.dom.txAmount.value = key;
+      return;
+    }
+
+    this.dom.txAmount.value = `${current}${key}`;
   }
 
   #loadSampleData() {
