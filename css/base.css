@@ -62,9 +62,8 @@ body {
 }
 
 @media (max-width: 640px) {
-  .kpi-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.5rem;
+  .kpi-grid { 
+    grid-template-columns: 1fr; 
   }
 
   .kpi-card {
