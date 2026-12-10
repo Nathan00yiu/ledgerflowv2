@@ -1,6 +1,7 @@
 import { STORAGE_KEYS } from '../config/constants.js';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export class StorageService {
   static getMonthlyLedger() {
@@ -112,11 +113,12 @@ export class StorageService {
 
   static exportCSV(monthlyLedger) {
     const allTx = this.flattenTransactions(monthlyLedger).sort((a, b) => b.date.localeCompare(a.date));
-    const headers = ['Month', 'ID', 'Date', 'Type', 'Title', 'Category', 'Amount', 'Currency', 'Notes'];
+    const headers = ['Month', 'ID', 'Date', 'Time', 'Type', 'Title', 'Category', 'Amount', 'Currency', 'Notes'];
     const rows = allTx.map((t) => [
       (t.date || '').slice(0, 7),
       t.id,
       t.date,
+      t.time || '00:00',
       t.type,
       `"${(t.title || '').replace(/"/g, '""')}"`,
       `"${(t.category || '').replace(/"/g, '""')}"`,
@@ -166,6 +168,8 @@ export class StorageService {
     const type = tx.type === 'income' || tx.type === 'expense' ? tx.type : null;
     const amount = Number(tx.amount);
     const date = typeof tx.date === 'string' && DATE_REGEX.test(tx.date) ? tx.date : null;
+    const rawTime = typeof tx.time === 'string' ? tx.time.trim() : '';
+    const time = TIME_REGEX.test(rawTime) ? rawTime : '00:00';
     const category = typeof tx.category === 'string' && tx.category.trim() ? tx.category.trim() : null;
     const title =
       typeof tx.title === 'string' && tx.title.trim() ? tx.title.trim() : category;
@@ -174,7 +178,7 @@ export class StorageService {
       return null;
     }
 
-    return {
+   return {
       id: typeof tx.id === 'string' && tx.id.trim() ? tx.id.trim() : `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       type,
       title,
@@ -182,6 +186,7 @@ export class StorageService {
       currency: typeof tx.currency === 'string' && tx.currency.trim() ? tx.currency.trim() : fallbackCurrency,
       category,
       date,
+      time,
       notes: typeof tx.notes === 'string' ? tx.notes.trim() : '',
     };
   }

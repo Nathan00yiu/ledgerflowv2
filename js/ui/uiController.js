@@ -36,7 +36,9 @@ export class UIController {
     this.#applyTheme(this.settings.theme);
     this.dom.currencySelect.value = this.settings.currency;
     this.dom.currentMonthLabel.textContent = `Current: ${this.currentMonth}`;
-    this.dom.txDate.value = FinanceEngine.toISODateLocal();
+    const now = new Date();
+    this.dom.txDate.value = FinanceEngine.toISODateLocal(now);
+    this.dom.txTime.value = FinanceEngine.toISOTimeLocal(now);
 
     this.dom.analysisRangeSelect.value = this.analysisRange;
     this.dom.customStartDate.value = this.customStart;
@@ -300,6 +302,7 @@ export class UIController {
     const title = rawTitle || category;
     const amount = parseFloat(this.dom.txAmount.value);
     const date = this.dom.txDate.value;
+    const time = this.dom.txTime.value || FinanceEngine.toISOTimeLocal();
     const notes = this.dom.txNotes.value.trim();
 
     if (Number.isNaN(amount) || amount <= 0 || !date) {
@@ -328,6 +331,7 @@ export class UIController {
       currency: id && preservedCurrency ? preservedCurrency : this.settings.currency,
       category,
       date,
+      time,
       notes,
     };
 
@@ -364,6 +368,7 @@ export class UIController {
     this.dom.txTitle.value = tx.title;
     this.dom.txAmount.value = tx.amount;
     this.dom.txDate.value = tx.date;
+    this.dom.txTime.value = tx.time || '00:00';
     this.dom.txCategory.value = tx.category;
     this.dom.txNotes.value = tx.notes || '';
 
@@ -391,7 +396,9 @@ export class UIController {
     this.dom.entryMonth.value = '';
     this.dom.entryCurrency.value = '';
     this.dom.typeExpense.checked = true;
-    this.dom.txDate.value = FinanceEngine.toISODateLocal();
+    const now = new Date();
+    this.dom.txDate.value = FinanceEngine.toISODateLocal(now);
+    this.dom.txTime.value = FinanceEngine.toISOTimeLocal(now);
     this.#populateCategorySelect('expense', this.settings.lastCategory?.expense);
 
     this.dom.formHeading.textContent = 'New Transaction';
@@ -447,9 +454,13 @@ export class UIController {
         const monthKey = (tx.date || '').slice(0, 7) || this.currentMonth;
         const txCurr = tx.currency || this.settings.currency;
         const showCurrTag = txCurr !== this.settings.currency ? ` <span class="tx-curr">${this.#escapeHTML(txCurr)}</span>` : '';
+        const txTime = tx.time || '00:00';
         return `
           <tr>
-            <td>${tx.date}</td>
+            <td>
+              <strong>${this.#escapeHTML(tx.date)}</strong>
+              <span class="tx-note">${this.#escapeHTML(txTime)}</span>
+            </td>
             <td>
               <strong>${this.#escapeHTML(tx.title)}</strong>${showCurrTag}
               ${tx.notes ? `<span class="tx-note">${this.#escapeHTML(tx.notes)}</span>` : ''}

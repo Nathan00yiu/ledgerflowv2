@@ -12,6 +12,18 @@ export class FinanceEngine {
     return `${y}-${m}-${d}`;
   }
 
+  static toISOTimeLocal(date = new Date()) {
+    const h = String(date.getHours()).padStart(2, '0');
+    const min = String(date.getMinutes()).padStart(2, '0');
+    return `${h}:${min}`;
+  }
+
+  static #sortKey(tx) {
+    const d = tx.date || '';
+    const t = tx.time || '00:00';
+    return `${d}T${t}`;
+  }
+
   static resolveRangeBounds(rangeKey, customStart = '', customEnd = '', now = new Date()) {
     const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
     let start = null;
@@ -131,12 +143,12 @@ export class FinanceEngine {
         if (type !== 'all' && tx.type !== type) return false;
         if (category !== 'all' && tx.category !== category) return false;
         if (query) {
-          const haystack = `${tx.title} ${tx.category} ${tx.notes || ''} ${tx.currency || ''}`.toLowerCase();
+          const haystack = `${tx.title} ${tx.category} ${tx.notes || ''} ${tx.currency || ''} ${tx.time || ''}`.toLowerCase();
           if (!haystack.includes(query)) return false;
         }
         return true;
       })
-      .sort((a, b) => b.date.localeCompare(a.date));
+      .sort((a, b) => this.#sortKey(b).localeCompare(this.#sortKey(a)));
   }
 
   static getTrendSeries(transactions, rangeKey) {

@@ -45,6 +45,8 @@ export function createDOMMap() {
     txTitle: byId('txTitle'),
     txAmount: byId('txAmount'),
     txDate: byId('txDate'),
+    txTime: byId('txTime'),
+    txNotes: byId('txNotes'),
     txNotes: byId('txNotes'),
     submitTxBtn: byId('submitTxBtn'),
 
