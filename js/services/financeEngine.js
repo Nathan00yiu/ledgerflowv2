@@ -159,19 +159,6 @@ export class FinanceEngine {
 
     const map = new Map();
 
-    // Pre-populate continuous days for This Week / This Month so a single day doesn't stretch
-    if (rangeKey === 'this_week' || rangeKey === 'this_month') {
-      const { start, end } = this.resolveRangeBounds(rangeKey);
-      if (start && end) {
-        const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-        const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
-        while (cursor <= last) {
-          map.set(this.toISODateLocal(cursor), { income: 0, expense: 0 });
-          cursor.setDate(cursor.getDate() + 1);
-        }
-      }
-    }
-
     const sortedTx = [...transactions].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     for (const tx of sortedTx) {
       const bucketKey = isShortDailyRange ? tx.date : (tx.date || '').slice(0, 7);
@@ -186,7 +173,6 @@ export class FinanceEngine {
     const incomeData = keys.map((k) => map.get(k).income);
     const expenseData = keys.map((k) => map.get(k).expense);
 
-    // Cumulative net trajectory for daily view; monthly net delta for multi-month view
     let runningNet = 0;
     const netData = keys.map((_, idx) => {
       const delta = incomeData[idx] - expenseData[idx];
@@ -198,7 +184,7 @@ export class FinanceEngine {
     });
 
     const displayLabels = isShortDailyRange
-      ? keys.map((d) => d.slice(5)) // MM-DD for clean x-axis ticks
+      ? keys.map((d) => d.slice(5))
       : keys;
 
     return {
