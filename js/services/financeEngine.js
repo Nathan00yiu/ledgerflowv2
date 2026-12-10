@@ -151,13 +151,30 @@ export class FinanceEngine {
       .sort((a, b) => this.#sortKey(b).localeCompare(this.#sortKey(a)));
   }
 
-  static getTrendSeries(transactions, rangeKey) {
-    const isDaily = rangeKey === 'this_week';
+  static getTrendSeries(transactions, rangeKey, customStart = '', customEnd = '') {
+    const isShortDailyRange =
+      rangeKey === 'this_week' ||
+      rangeKey === 'this_month' ||
+      (rangeKey === 'custom' && this.#isUnder45Days(customStart, customEnd));
+
     const map = new Map();
 
-    const sortedTx = [...transactions].sort((a, b) => a.date.localeCompare(b.date));
+    // Pre-populate continuous days for This Week / This Month so a single day doesn't stretch
+    if (rangeKey === 'this_week' || rangeKey === 'this_month') {
+      const { start, end } = this.resolveRangeBounds(rangeKey);
+      if (start && end) {
+        const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+        const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+        while (cursor <= last) {
+          map.set(this.toISODateLocal(cursor), { income: 0, expense: 0 });
+          cursor.setDate(cursor.getDate() + 1);
+        }
+      }
+    }
+
+    const sortedTx = [...transactions].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     for (const tx of sortedTx) {
-      const bucketKey = isDaily ? tx.date : (tx.date || '').slice(0, 7);
+      const bucketKey = isShortDailyRange ? tx.date : (tx.date || '').slice(0, 7);
       if (!bucketKey) continue;
       if (!map.has(bucketKey)) map.set(bucketKey, { income: 0, expense: 0 });
       const bucket = map.get(bucketKey);
@@ -165,12 +182,41 @@ export class FinanceEngine {
       else bucket.expense += Number(tx.amount || 0);
     }
 
-    const keys = Array.from(map.keys());
+    const keys = Array.from(map.keys()).sort();
+    const incomeData = keys.map((k) => map.get(k).income);
+    const expenseData = keys.map((k) => map.get(k).expense);
+
+    // Cumulative net trajectory for daily view; monthly net delta for multi-month view
+    let runningNet = 0;
+    const netData = keys.map((_, idx) => {
+      const delta = incomeData[idx] - expenseData[idx];
+      if (isShortDailyRange) {
+        runningNet += delta;
+        return Math.round(runningNet * 100) / 100;
+      }
+      return Math.round(delta * 100) / 100;
+    });
+
+    const displayLabels = isShortDailyRange
+      ? keys.map((d) => d.slice(5)) // MM-DD for clean x-axis ticks
+      : keys;
+
     return {
-      labels: keys,
-      incomeData: keys.map((k) => map.get(k).income),
-      expenseData: keys.map((k) => map.get(k).expense),
+      mode: isShortDailyRange ? 'daily' : 'monthly',
+      labels: displayLabels,
+      incomeData,
+      expenseData,
+      netData,
     };
+  }
+
+  static #isUnder45Days(startStr, endStr) {
+    if (!startStr || !endStr) return false;
+    const s = new Date(`${startStr}T00:00:00`);
+    const e = new Date(`${endStr}T00:00:00`);
+    if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return false;
+    const diffDays = Math.abs(e - s) / (1000 * 60 * 60 * 24);
+    return diffDays <= 45;
   }
 
   static getExpenseByCategory(transactions) {

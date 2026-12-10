@@ -60,13 +60,19 @@ export class UIController {
       this.customEnd
     );
 
-    const summary = FinanceEngine.calculateSummary(rangedTx);
-    const trend = FinanceEngine.getTrendSeries(rangedTx, this.analysisRange);
+const summary = FinanceEngine.calculateSummary(rangedTx);
+    const trend = FinanceEngine.getTrendSeries(
+      rangedTx,
+      this.analysisRange,
+      this.customStart,
+      this.customEnd
+    );
     const breakdown = FinanceEngine.getExpenseByCategory(rangedTx);
 
     const label = RANGE_LABELS[this.analysisRange] || 'This Month';
     this.dom.rangeBadge.textContent = label;
     this.dom.trendScopeBadge.textContent =
+      trend.mode === 'daily' ? 'Daily Trajectory' : 'Monthly Comparison';
       this.analysisRange === 'this_week' ? 'Daily Cashflow' : 'Monthly Cashflow';
 
     if (swappedCustomDates) {

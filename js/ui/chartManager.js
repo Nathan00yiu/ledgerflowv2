@@ -12,38 +12,105 @@ export class ChartManager {
     this.#renderCategory(categoryData, textColor, isDark);
   }
 
-  #renderCashflow({ labels, incomeData, expenseData }, textColor, gridColor) {
+ #renderCashflow({ mode = 'daily', labels, incomeData, expenseData, netData = [] }, textColor, gridColor) {
     const ctx = document.getElementById('cashflowChart');
     if (!ctx || typeof Chart === 'undefined') return;
 
     if (this.cashflowChart) this.cashflowChart.destroy();
 
+    const hasData = labels.length > 0;
+    const safeLabels = hasData ? labels : ['No Activity'];
+
+    const datasets =
+      mode === 'daily'
+        ? [
+            {
+              type: 'line',
+              label: 'Cumulative Net',
+              data: hasData ? netData : [0],
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59, 130, 246, 0.14)',
+              fill: true,
+              tension: 0.32,
+              borderWidth: 2.5,
+              pointRadius: 2.5,
+              pointHoverRadius: 5,
+            },
+            {
+              type: 'line',
+              label: 'Daily Income',
+              data: hasData ? incomeData : [0],
+              borderColor: '#10b981',
+              backgroundColor: '#10b981',
+              tension: 0.25,
+              borderWidth: 2,
+              pointRadius: 3,
+              pointHoverRadius: 5,
+            },
+            {
+              type: 'line',
+              label: 'Daily Expense',
+              data: hasData ? expenseData : [0],
+              borderColor: '#f43f5e',
+              backgroundColor: '#f43f5e',
+              tension: 0.25,
+              borderWidth: 2,
+              pointRadius: 3,
+              pointHoverRadius: 5,
+            },
+          ]
+        : [
+            {
+              type: 'line',
+              label: 'Monthly Net',
+              data: hasData ? netData : [0],
+              borderColor: '#3b82f6',
+              backgroundColor: '#3b82f6',
+              tension: 0.3,
+              borderWidth: 2.5,
+              pointRadius: 3.5,
+            },
+            {
+              type: 'bar',
+              label: 'Income',
+              data: hasData ? incomeData : [0],
+              backgroundColor: '#10b981',
+              borderRadius: 6,
+              maxBarThickness: 26,
+            },
+            {
+              type: 'bar',
+              label: 'Expense',
+              data: hasData ? expenseData : [0],
+              backgroundColor: '#f43f5e',
+              borderRadius: 6,
+              maxBarThickness: 26,
+            },
+          ];
+
     this.cashflowChart = new Chart(ctx, {
-      type: 'bar',
       data: {
-        labels: labels.length ? labels : ['No Activity'],
-        datasets: [
-          {
-            label: 'Income',
-            data: incomeData.length ? incomeData : [0],
-            backgroundColor: '#10b981',
-            borderRadius: 6,
-          },
-          {
-            label: 'Expense',
-            data: expenseData.length ? expenseData : [0],
-            backgroundColor: '#f43f5e',
-            borderRadius: 6,
-          },
-        ],
+        labels: safeLabels,
+        datasets,
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: textColor } } },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            labels: { color: textColor, usePointStyle: true, boxWidth: 8 },
+          },
+        },
         scales: {
-          x: { ticks: { color: textColor }, grid: { display: false } },
-          y: { ticks: { color: textColor }, grid: { color: gridColor } },
+          x: {
+            ticks: { color: textColor, maxTicksLimit: 10 },
+            grid: { display: false },
+          },
+          y: {
+            ticks: { color: textColor },
+            grid: { color: gridColor },
+          },
         },
       },
     });
